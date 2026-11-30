@@ -1,24 +1,12 @@
-# 🎢✨ Flight of Passage, Live
+# Flight of Passage, Live 🎢
 
-### A real data pipeline that tracks every line in Disney's Animal Kingdom, every 10 minutes, so you never wait three hours again
+[![The live page](docs/cover.png)](https://flight-of-passage-live.vercel.app/)
 
-I once waited **three hours** for Avatar Flight of Passage 😅 It was worth it (flying on a banshee over Pandora is still my favourite ride on Earth 🐉💙), but I promised myself never again. So I mapped the wait times and **cut my next wait in half**. This repo is that idea rebuilt as a real, always-on data pipeline: it collects the posted wait for every ride, cleans it through bronze, silver and gold layers, checks itself, and powers a live page that tells you the best hour to ride.
+**When should you actually get in line for Flight of Passage?**
 
-🌐 **[See it live](https://flight-of-passage-live.vercel.app/)** · 🗂️ **[The data](data/)** · 🧪 **[SQL](pipeline/sql/)** · ⚡ **[PySpark job](spark/silver_spark.py)** · 🌀 **[Airflow DAG](dags/fop_dag.py)** · 👩‍💻 **[More of my projects](https://lalithya-website.vercel.app)**
+I waited three hours for it once. Totally worth it, but never again. So I started tracking the wait times, and my next visit took half as long. This is that idea turned into a real pipeline: every 10 minutes it pulls the posted wait for every ride at Animal Kingdom, cleans it, checks it, and updates a live page that shows the best hour to ride.
 
-[![Flight of Passage, Live: the live page](docs/cover.png)](https://flight-of-passage-live.vercel.app/)
-
-**Contents:** [Why I built this](#-why-i-built-this) · [What it found](#-what-it-found-so-far) · [How it works](#%EF%B8%8F-how-it-works) · [Quality checks](#%EF%B8%8F-quality-checks) · [The same pipeline, three ways](#-the-same-pipeline-three-ways) · [What I learned](#-what-i-learned) · [Run it yourself](#-run-it-yourself)
-
----
-
-## 💫 Why I built this
-
-Disney parks are where I fell in love with how technology can make people feel something. Behind every magical moment there's a mountain of data: queues, ride throughput, guest flow. I wanted to build the kind of pipeline that sits behind that magic, on real data, running for real, not a notebook that ran once.
-
-The question was simple: **when should you actually get in line?** Answering it well takes everything a production data pipeline needs: a reliable schedule, raw data you never overwrite, careful cleaning, tests that catch a bad feed, and tables that a page (or a person) can trust.
-
----
+🌐 **[Live page](https://flight-of-passage-live.vercel.app/)** · 🧪 **[SQL](pipeline/sql/)** · ⚡ **[PySpark](spark/silver_spark.py)** · 🌀 **[Airflow](dags/fop_dag.py)** · 👩‍💻 **[My other projects](https://lalithya-website.vercel.app)**
 
 ## 📊 What it found (so far)
 
