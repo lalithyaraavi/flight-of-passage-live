@@ -113,6 +113,21 @@ table.t td.wrap { white-space: normal; min-width: 220px; }
 .land h3 { margin: 0 0 2px; font-size: 1rem; font-family: var(--f-display); font-weight: 600; color: var(--ink); }
 .ride { display: grid; grid-template-columns: 1fr auto; gap: 10px; align-items: center; font-size: 0.88rem; }
 .ride span:first-child { min-width: 0; overflow-wrap: anywhere; }
+.rip { margin-bottom: 14px; }
+.rip-head, .rip-row { display: grid; grid-template-columns: minmax(110px, 1.1fr) 2fr 64px 78px; gap: 12px; align-items: center; }
+.rip-head { font-family: var(--f-mono); font-size: 0.7rem; color: var(--muted); text-transform: uppercase; letter-spacing: .06em; padding-bottom: 8px; border-bottom: 1px solid var(--line); margin-bottom: 4px; }
+.rip-head span:nth-child(3) { grid-column: 3 / span 2; text-align: right; }
+.rip-head span:nth-child(2) { text-align: center; }
+.rip-row { padding: 7px 0; font-size: 0.9rem; border-bottom: 1px dashed var(--line); }
+.rip-row:last-child { border-bottom: 0; }
+.rip-bar { position: relative; height: 12px; }
+.rip-mid { position: absolute; left: 50%; top: -3px; bottom: -3px; width: 1px; background: var(--line); }
+.rip-fill { position: absolute; top: 0; height: 100%; border-radius: 4px; }
+.rip-fill.up { background: var(--hot); }
+.rip-fill.down { background: var(--glow); opacity: .55; }
+.rip-num { font-family: var(--f-mono); font-variant-numeric: tabular-nums; text-align: right; font-weight: 600; }
+.rip-raw { font-family: var(--f-mono); font-size: 0.78rem; color: var(--muted); text-align: right; }
+@media (max-width: 560px) { .rip-head, .rip-row { grid-template-columns: 1fr 1.2fr 66px; } .rip-num { white-space: nowrap; } .rip-raw, .rip-head span:nth-child(3) { display: none; } }
 .pill { font-family: var(--f-mono); font-size: 0.74rem; padding: 1px 9px; border-radius: 999px; white-space: nowrap; font-variant-numeric: tabular-nums; }
 .pill.w { background: var(--glow-soft); color: var(--glow); font-weight: 600; }
 .pill.hot { background: var(--hot-soft); color: var(--hot); font-weight: 600; }
@@ -201,15 +216,30 @@ footer { border-top: 1px solid var(--line); }
     </div>
   </section>
 
+  <section aria-labelledby="s2b">
+    <div class="station">Station 3 · when a ride goes down</div>
+    <h2 id="s2b">The ripple when one ride breaks</h2>
+    <div class="prose"><p>The Disney app tells you how long a line is. It can't tell you what happens to the rest of the park when one ride stops. The pipeline watches every ride, notices when one closes in the middle of its day, and measures how much longer the other lines got compared with a normal day at that time.</p></div>
+    <div class="callout" id="ripple-call">Looking for breakdowns…</div>
+    <div id="ripple-events"></div>
+    <div class="tablewrap">
+      <table class="t">
+        <thead><tr><th>Park day</th><th>Ride</th><th>Closed</th><th class="num">Minutes</th><th>What it looks like</th></tr></thead>
+        <tbody id="outages"></tbody>
+      </table>
+    </div>
+    <p class="caption">"Extra minutes" compares each line with its normal wait at the same time on the other days, so a line that always grows mid-morning doesn't count. Scheduled means the ride closes at that time on most days. Park-wide means three or more rides closed together, like a storm. Early days: the numbers firm up as more breakdowns are caught.</p>
+  </section>
+
   <section aria-labelledby="s3">
-    <div class="station">Station 3 · the whole park</div>
+    <div class="station">Station 4 · the whole park</div>
     <h2 id="s3">Every line in Animal Kingdom, right now</h2>
     <div class="board" id="board"></div>
     <p class="caption">"No posted wait" means open with nothing to queue for, like a show or a walking trail. I keep that apart from a real zero so it can't drag down an average.</p>
   </section>
 
   <section aria-labelledby="s4">
-    <div class="station">Station 4 · quality checks</div>
+    <div class="station">Station 5 · quality checks</div>
     <h2 id="s4">The pipeline keeps an eye on itself</h2>
     <div class="prose"><p>Live feeds are messy. The feed sometimes stops refreshing, GitHub starts scheduled runs late, fetches fail, and now and then a wait jumps in a way no real line does. Every run checks for each of these, keeps the raw snapshot regardless, and holds bad readings out of the tables above.</p></div>
     <div class="tiles" id="tiles"></div>
@@ -222,7 +252,7 @@ footer { border-top: 1px solid var(--line); }
   </section>
 
   <section aria-labelledby="s5">
-    <div class="station">Station 5 · why this is a Disney+ project</div>
+    <div class="station">Station 6 · why this is a Disney+ project</div>
     <h2 id="s5">Same pipeline, different line</h2>
     <div class="prose"><p>Product Performance measures how people move through Disney+: what they search, which rows they browse, what finally starts a play. A queue is the same problem in a park. Here's how each piece maps across.</p></div>
     <div class="tablewrap">
@@ -242,7 +272,7 @@ footer { border-top: 1px solid var(--line); }
   </section>
 
   <section aria-labelledby="s6">
-    <div class="station">Station 6 · how it's built</div>
+    <div class="station">Station 7 · how it's built</div>
     <h2 id="s6">Python, SQL, PySpark and Airflow</h2>
     <div class="flow">
       <div class="step"><span class="tier">Schedule</span><b>GitHub Actions</b><p>Cron every 10 minutes. Runs are numbered and timed, so a late start shows up in station 4.</p><code>.github/workflows/collect.yml</code></div>
@@ -274,7 +304,7 @@ footer { border-top: 1px solid var(--line); }
   </section>
 
   <section aria-labelledby="s7">
-    <div class="station">Station 7 · at Disney scale</div>
+    <div class="station">Station 8 · at Disney scale</div>
     <h2 id="s7">What I'd change for hundreds of millions of plays</h2>
     <div class="asks">
       <p><b>Spark and Delta instead of Python and CSV.</b> The PySpark silver job is already in the repo. At scale its output becomes a Delta <code>MERGE</code> on the event key, so reruns never double-count, partitioned by date.</p>
@@ -297,7 +327,7 @@ footer { border-top: 1px solid var(--line); }
 (function () {
   const REPO = "lalithyaraavi/flight-of-passage-live";
   const BASE = "https://raw.githubusercontent.com/" + REPO + "/main/data/gold/";
-  const FILES = ["latest", "today", "days", "heatmap", "dq"];
+  const FILES = ["latest", "today", "days", "heatmap", "dq", "ripples"];
   const FOP = "4439";
   const $ = id => document.getElementById(id);
   const esc = s => String(s).replace(/[&<>"]/g, c => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;" }[c]));
@@ -421,6 +451,34 @@ footer { border-top: 1px solid var(--line); }
       : '<tr><td colspan="7" class="wrap">The first full park day will appear here.</td></tr>';
   }
 
+  function renderRipple(d) {
+    const r = d.ripples || { events: [], outages: [], counts: {} };
+    const c = r.counts || {};
+    const kinds = { breakdown: ["Breakdown", "hot"], scheduled: ["Scheduled break", "c"], park_wide: ["Park-wide pause", "n"] };
+    const ev = (r.events || []).filter(e => (e.affected || []).length).slice().reverse();
+    if (!ev.length) {
+      $("ripple-call").textContent = "No breakdown long enough to measure yet. The first one will show up here automatically.";
+    } else {
+      const big = ev.slice().sort((a, b) => Math.max(...b.affected.map(x => x.extra_min)) - Math.max(...a.affected.map(x => x.extra_min)))[0];
+      const top = big.affected[0];
+      $("ripple-call").innerHTML = "When <strong>" + esc(big.ride.split(" - ")[0]) + "</strong> went down for " + big.duration_min + " minutes on " +
+        new Date(big.date + "T12:00:00").toLocaleDateString("en-US", { weekday: "long", month: "short", day: "numeric" }) +
+        ", <strong>" + esc(top.ride.split(" - ")[0]) + "</strong> ran about <strong>" + Math.round(top.extra_min) + " minutes longer</strong> than normal for that time, peaking at " + top.peak_wait + " min.";
+    }
+    const maxAbs = Math.max(10, ...ev.flatMap(e => e.affected.map(a => Math.abs(a.extra_min))));
+    $("ripple-events").innerHTML = ev.map(e => {
+      const day = new Date(e.date + "T12:00:00").toLocaleDateString("en-US", { weekday: "short", month: "short", day: "numeric" });
+      const rows = e.affected.map(a => {
+        const w = Math.round(48 * Math.abs(a.extra_min) / maxAbs), pos = a.extra_min >= 0;
+        return '<div class="rip-row"><span class="rip-name">' + esc(a.ride.split(" - ")[0]) + '</span><span class="rip-bar"><span class="rip-mid"></span><span class="rip-fill ' + (pos ? "up" : "down") + '" style="width:' + w + "%;" + (pos ? "left:50%" : "right:50%") + '"></span></span><span class="rip-num">' + (pos ? "+" : "") + Math.round(a.extra_min) + ' min</span><span class="rip-raw">' + a.before_wait + " → " + a.peak_wait + "</span></div>";
+      }).join("");
+      return '<div class="panel rip"><div class="panel-bar"><span class="panel-title">' + esc(e.ride.split(" - ")[0]) + " down · " + day + ", " + clock(toMin(e.starts)) + " to " + clock(toMin(e.ends)) + '</span><span class="pill hot">' + e.duration_min + ' min</span></div><div class="panel-body"><div class="rip-head"><span>Other lines</span><span>Extra minutes vs a normal day</span><span>Wait before → peak</span></div>' + rows + "</div></div>";
+    }).join("");
+    const outs = (r.outages || []).slice().reverse();
+    $("outages").innerHTML = outs.length ? outs.map(o => "<tr><td>" + new Date(o.date + "T12:00:00").toLocaleDateString("en-US", { weekday: "short", month: "short", day: "numeric" }) + "</td><td>" + esc(o.ride.split(" - ")[0]) + "</td><td>" + clock(toMin(o.starts)) + " to " + clock(toMin(o.ends)) + '</td><td class="num">' + o.duration_min + '</td><td><span class="pill ' + kinds[o.kind][1] + '">' + kinds[o.kind][0] + "</span></td></tr>").join("")
+      : '<tr><td colspan="5" class="wrap">No closures caught yet.</td></tr>';
+  }
+
   function renderBoard(d) {
     const rides = (d.latest && d.latest.rides) || [];
     const lands = {};
@@ -476,7 +534,7 @@ footer { border-top: 1px solid var(--line); }
 
   load().then(d => {
     if (!d) return;
-    renderHero(d); renderToday(d); renderHeat(d); renderBoard(d); renderDQ(d);
+    renderHero(d); renderToday(d); renderHeat(d); renderRipple(d); renderBoard(d); renderDQ(d);
     let rt; let lastW = $("today-chart").clientWidth;
     window.addEventListener("resize", () => { clearTimeout(rt); rt = setTimeout(() => { const w = $("today-chart").clientWidth; if (Math.abs(w - lastW) > 40) { lastW = w; renderToday(d); } }, 200); });
   });

@@ -15,6 +15,12 @@ def rows(con, name):
     return [dict(zip(cols, r)) for r in cur.fetchall()]
 
 
+def rows_from(con, query):
+    cur = con.execute(query)
+    cols = [d[0] for d in cur.description]
+    return [dict(zip(cols, r)) for r in cur.fetchall()]
+
+
 def run(silver_dir, gold_dir, key_rides):
     con = duckdb.connect()
     files = sorted(pathlib.Path(silver_dir).glob("*.csv"))
@@ -38,3 +44,19 @@ def run(silver_dir, gold_dir, key_rides):
     write("today.json", {"park_date": today, "series": series})
     write("days.json", rows(con, "days"))
     write("heatmap.json", rows(con, "heatmap"))
+
+    # Ripple effects: outages by kind, and how much longer other lines got when one ride broke down
+    con.execute("CREATE TEMP TABLE outages AS " + (SQL / "outages.sql").read_text().rstrip().rstrip(";"))
+    outages = rows_from(con, "SELECT * FROM outages")
+    effects = rows(con, "ripple")
+    events = []
+    for o in [o for o in outages if o["kind"] == "breakdown" and o["duration_min"] >= 20]:
+        hits = [e for e in effects if e["down_ride"] == o["ride"] and e["park_date"] == o["park_date"] and e["starts"] == o["starts"]]
+        events.append({"ride": o["ride"], "date": str(o["park_date"]), "starts": o["starts"], "ends": o["ends"],
+                       "duration_min": o["duration_min"],
+                       "affected": [{"ride": h["ride"], "before_wait": h["before_wait"], "peak_wait": h["peak_wait"],
+                                     "extra_min": h["extra_min"]} for h in hits]})
+    counts = {k: sum(1 for o in outages if o["kind"] == k) for k in ("breakdown", "scheduled", "park_wide")}
+    write("ripples.json", {"events": events, "counts": counts,
+                           "outages": [{"ride": o["ride"], "date": str(o["park_date"]), "starts": o["starts"],
+                                        "ends": o["ends"], "duration_min": o["duration_min"], "kind": o["kind"]} for o in outages]})
