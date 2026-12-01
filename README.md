@@ -2,13 +2,35 @@
 
 [![The live page](docs/cover.png)](https://flight-of-passage-live.vercel.app/)
 
-**When should you actually get in line for Flight of Passage?**
+**When one ride breaks down, where does everyone go?**
 
-I waited three hours for it once. Totally worth it, but never again. So I started tracking the wait times, and my next visit took half as long. This is that idea turned into a real pipeline: every 10 minutes it pulls the posted wait for every ride at Animal Kingdom, cleans it, checks it, and updates a live page that shows the best hour to ride.
+The Disney app tells you how long a line is right now. It can't tell you what happens to the rest of the park when a ride stops. I waited three hours for Flight of Passage once, and part of the reason was a breakdown somewhere else that sent everyone my way. So I built a pipeline that watches every ride at Animal Kingdom every 10 minutes, catches when one goes down, and measures how far the crowd ripples into the other lines.
 
-🌐 **[Live page](https://flight-of-passage-live.vercel.app/)** · 🧪 **[SQL](pipeline/sql/)** · ⚡ **[PySpark](spark/silver_spark.py)** · 🌀 **[Airflow](dags/fop_dag.py)** · 👩‍💻 **[My other projects](https://lalithya-website.vercel.app)**
+It's the same question I care about in any system: when one piece fails, what does it do to everything around it?
 
-## 📊 What it found (so far)
+🌐 **[Live page](https://flight-of-passage-live.vercel.app/)** · 🌊 **[Ripple SQL](pipeline/sql/ripple.sql)** · 🧪 **[All SQL](pipeline/sql/)** · ⚡ **[PySpark](spark/silver_spark.py)** · 🌀 **[Airflow](dags/fop_dag.py)** · 👩‍💻 **[My other projects](https://lalithya-website.vercel.app)**
+
+## 🌊 What a breakdown does to the park
+
+Every closure in the middle of a ride's day is caught and sorted into one of three kinds, so a lunch break or a thunderstorm isn't mistaken for a breakdown:
+
+| Kind | How it's spotted |
+|---|---|
+| 🔴 **Breakdown** | Closes mid-day at a time it doesn't usually close |
+| 🕐 **Scheduled break** | Closes around the same time on 2+ other days |
+| ⛈️ **Park-wide pause** | 3+ rides close within the same 10 minutes |
+
+For every breakdown of 20+ minutes, each other line is compared with **its normal wait at that same time on other days**. That way a line that always grows mid-morning isn't counted as a ripple.
+
+| Breakdown | Biggest ripple | Next biggest |
+|---|---|---|
+| **Expedition Everest**, Mon Nov 30, 80 min | Flight of Passage **+15 min** (55 → 85) | Disney Pals meet and greet **+14 min** (15 → 40) |
+| **Expedition Everest**, Tue Dec 1, 30 min | Disney Pals meet and greet **+15 min** | Na'vi River Journey **+11 min** |
+| **Na'vi River Journey**, Sat Nov 28, 35 min | Expedition Everest **+8 min** (10 → 30) | Kali River Rapids **+5 min** (5 → 25) |
+
+🧠 **The takeaway so far:** when a big thrill ride goes down, the crowd doesn't spread evenly. It piles into the next big headliner and the easy walk-on nearby, while some lines actually get *shorter*, because people leave the area. One week of data is only a few breakdowns, so the live page keeps adding new ones as they happen.
+
+## 📊 When to ride
 
 The pipeline has been running since **November 26, 2026**. Numbers below are from the first five park days, up to November 30.
 
@@ -17,13 +39,11 @@ The pipeline has been running since **November 26, 2026**. Numbers below are fro
 | Pipeline runs | **436** |
 | Failed runs | **0** |
 | Ride readings collected | **9,156** |
-| Readings held out by quality checks | **0** |
 | Busiest day (Sunday, Nov 29) | **72 min** average Flight of Passage wait, peaking at **115 min** |
 | Quietest day (Saturday, Nov 28) | **39 min** average |
-| Best hour | **Mid-afternoon** on 3 of 4 full days (starting between 1:55 and 3:45 PM) |
 | Best hour vs. the day's peak (Nov 30) | **23 min vs. 85 min**, about **73% shorter** 🎉 |
 
-🧠 **The takeaway:** the peak moves around (anywhere from 10 AM to 5 PM), but the line almost always eases in the afternoon, and the day of the week matters even more: Sunday's average was nearly double Saturday's. Going mid-afternoon on a quieter day saves the most time. The live page updates these numbers every 10 minutes, and the weekday heatmap gets sharper every week.
+The peak moves around (anywhere from 10 AM to 5 PM), but the line almost always eases mid-afternoon, and Sunday's average was nearly double Saturday's.
 
 ---
 
@@ -33,34 +53,41 @@ The pipeline has been running since **November 26, 2026**. Numbers below are fro
  Queue-Times API ──► 🥉 Bronze ──► 🥈 Silver ──► 🥇 Gold ──► 🌐 Live page
    (every 10 min)     raw JSON      clean CSV     SQL tables    reads gold JSON
                       never edited  deduped,      best hour,
-                                    typed, flagged heatmap, board
+                                    typed, flagged heatmap, ripples
 ```
 
 | Layer | Path | What it holds |
 |---|---|---|
 | 🥉 **Bronze** | `data/bronze/YYYY-MM-DD/HHMMSS.json` | The feed exactly as received, with fetch time and HTTP status. Never edited, so I can always rebuild everything downstream. |
 | 🥈 **Silver** | `data/silver/waits/YYYY-MM-DD.csv` | One row per ride reading: deduplicated on ride + feed timestamp, converted to park-local time, labelled `closed` vs `open_no_wait` vs `open`, with stale and jump flags. |
-| 🥇 **Gold** | `data/gold/*.json` | Today's wait curves, each day's best hour, and a weekday × half-hour heatmap, built in **SQL (DuckDB)**, plus the live board and a run log of every quality check. |
+| 🥇 **Gold** | `data/gold/*.json` | Today's wait curves, each day's best hour, a weekday × half-hour heatmap, and every closure with its ripple, built in **SQL (DuckDB)**, plus the live board and a run log of every quality check. |
 
 | Stage | Skills | Where to look |
 |---|---|---|
 | Schedule | GitHub Actions, self-restarting runs every 10 minutes, concurrency control | `.github/workflows/collect.yml` |
 | Collect | REST API, raw snapshot storage, schema tracking | `pipeline/collect.py` |
 | Clean | Deduplication, time zones, data typing, anomaly flags | `pipeline/build.py` |
-| Model | SQL: window functions, `arg_min`/`arg_max`, aggregation | `pipeline/sql/` |
+| Model | SQL: window functions, gaps-and-islands, baselines, `arg_min`/`arg_max` | `pipeline/sql/` |
+| Ripple | Outage detection and classification, effect vs. a same-time baseline | `pipeline/sql/outages.sql`, `ripple.sql` |
 | Test | Data quality checks and a pass/fail gate | `pipeline/check.py` |
 | Scale | PySpark, Parquet partitioned by park day | `spark/silver_spark.py` |
 | Orchestrate | Airflow DAG with retries and backoff | `dags/fop_dag.py` |
 | Share | Vanilla JS + SVG charts reading gold JSON live | `site/index.html` |
 
-**My favourite query** finds the best hour to ride with a window that looks one hour ahead from every reading:
+**My favourite query** is the ripple. Each ride's wait is first turned into "minutes above normal" by subtracting its average at that same 10 minute slot on every other day. Then the ripple is how much that number jumps once a breakdown starts:
 
 ```sql
-avg(wait_min) OVER w AS win_avg   -- average wait over the next hour
+-- how far above normal is this line, right now?
+s.wait - (SELECT avg(n.wait) FROM slots n
+          WHERE n.ride_id = s.ride_id AND n.slot = s.slot
+            AND n.park_date <> s.park_date) AS vs_normal
 ...
-WINDOW w AS (PARTITION BY park_date ORDER BY m
-             RANGE BETWEEN CURRENT ROW AND 60 FOLLOWING)
+-- extra minutes = above normal during the breakdown, minus above normal just before it
+avg(vs_normal) FILTER (WHERE is_during)
+  - avg(vs_normal) FILTER (WHERE is_before) AS extra_min
 ```
+
+Finding the outages themselves is a gaps-and-islands problem: a running count of open readings groups each unbroken run of `closed` readings into one closure, which then gets labelled by whether it repeats on other days or happens to several rides at once.
 
 ---
 
@@ -96,6 +123,8 @@ I wanted to prove the logic, not just the tool, so I built the cleaning step mor
 - **Schedulers aren't promises.** GitHub's built-in schedule ran far less often than every 10 minutes, so I made each run queue the next one and kept the schedule as a backup. The pipeline even measures its own lateness.
 - **Keep the raw data forever.** Because bronze is never edited, every fix to my cleaning logic could be replayed over all past data in seconds.
 - **A spike isn't always real.** My first jump detector flagged the *normal* reading right after a bad spike. Comparing against the last believable reading instead fixed it, and the PySpark version caught that difference for me.
+- **Not every closure is a failure.** My first version called Everest's 80 minute outage a scheduled break, because it happened to start near a closure from another day. Requiring a pattern on 2+ other days fixed it.
+- **Measure against normal, not against zero.** Lines grow every morning anyway. Comparing each line to its own usual wait at that time is what makes the ripple a real effect instead of a time-of-day pattern.
 - **Small data still deserves real engineering.** Thousands of rows, but the same habits as millions: layers, tests, idempotent runs and one source of truth.
 
 ---
