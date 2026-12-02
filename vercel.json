@@ -1,1 +1,4 @@
-{"outputDirectory": "site", "ignoreCommand": "git diff --quiet HEAD^ HEAD -- . ':(exclude)data'"}
+{
+  "outputDirectory": "site",
+  "git": { "deploymentEnabled": false }
+}
