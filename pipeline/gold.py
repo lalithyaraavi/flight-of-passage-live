@@ -49,13 +49,19 @@ def run(silver_dir, gold_dir, key_rides):
     con.execute("CREATE TEMP TABLE outages AS " + (SQL / "outages.sql").read_text().rstrip().rstrip(";"))
     outages = rows_from(con, "SELECT * FROM outages")
     effects = rows(con, "ripple")
+    timeline = rows(con, "ripple_timeline")
     events = []
     for o in [o for o in outages if o["kind"] == "breakdown" and o["duration_min"] >= 20]:
         hits = [e for e in effects if e["down_ride"] == o["ride"] and e["park_date"] == o["park_date"] and e["starts"] == o["starts"]]
         events.append({"ride": o["ride"], "date": str(o["park_date"]), "starts": o["starts"], "ends": o["ends"],
                        "duration_min": o["duration_min"],
+                       "end_offset": o["end_m"] - o["start_m"] // 10 * 10,
                        "affected": [{"ride": h["ride"], "before_wait": h["before_wait"], "peak_wait": h["peak_wait"],
-                                     "extra_min": h["extra_min"]} for h in hits]})
+                                     "extra_min": h["extra_min"],
+                                     "timeline": [[t["offset_min"], t["vs_normal"], t["wait"]] for t in timeline
+                                                  if t["down_ride"] == o["ride"] and t["park_date"] == o["park_date"]
+                                                  and t["starts"] == o["starts"] and t["ride"] == h["ride"]]}
+                                    for h in hits]})
     counts = {k: sum(1 for o in outages if o["kind"] == k) for k in ("breakdown", "scheduled", "park_wide")}
     write("ripples.json", {"events": events, "counts": counts,
                            "outages": [{"ride": o["ride"], "date": str(o["park_date"]), "starts": o["starts"],

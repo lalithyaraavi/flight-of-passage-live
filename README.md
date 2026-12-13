@@ -22,6 +22,8 @@ Every closure in the middle of a ride's day is caught and sorted into one of thr
 
 For every breakdown of 20+ minutes, each other line is compared with **its normal wait at that same time on other days**. That way a line that always grows mid-morning isn't counted as a ripple.
 
+On the live page you can pick any breakdown and watch the ripple play out: a chart of how far each nearby line sits above its normal wait, every 10 minutes, from 30 minutes before the ride goes down to an hour after it reopens ([`ripple_timeline.sql`](pipeline/sql/ripple_timeline.sql)).
+
 | Breakdown | Biggest ripple | Next biggest |
 |---|---|---|
 | **Expedition Everest**, Mon Nov 30, 80 min | Flight of Passage **+15 min** (55 → 85) | Disney Pals meet and greet **+14 min** (15 → 40) |
