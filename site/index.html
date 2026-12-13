@@ -188,7 +188,7 @@ footer { border-top: 1px solid var(--line); }
   <canvas id="glow" aria-hidden="true"></canvas>
   <div class="night-inner">
     <div class="hero-copy">
-      <div class="eyebrow">A live data pipeline · for the Disney+ Product Performance team · Lalithya Raavi</div>
+      <div class="eyebrow">A live data pipeline · Lalithya Raavi</div>
       <h1>I once waited three hours for <span>Flight of Passage.</span></h1>
       <p class="lede">So I mapped the wait times and <b>cut my next wait in half</b>. This is that project rebuilt as a real pipeline. Every 10 minutes it reads the posted wait for every ride in Disney's Animal Kingdom, cleans it, checks itself, and publishes the tables this page reads.</p>
     </div>
@@ -269,31 +269,11 @@ footer { border-top: 1px solid var(--line); }
     </div>
   </section>
 
-  <section aria-labelledby="s5">
-    <div class="station">Station 6 · why this is a Disney+ project</div>
-    <h2 id="s5">Same pipeline, different line</h2>
-    <div class="prose"><p>Product Performance measures how people move through Disney+: what they search, which rows they browse, what finally starts a play. A queue is the same problem in a park. Here's how each piece maps across.</p></div>
-    <div class="tablewrap">
-      <table class="t">
-        <thead><tr><th>In the park (this project)</th><th>On Disney+ (Product Performance)</th></tr></thead>
-        <tbody>
-          <tr><td class="wrap">Posted wait for a ride</td><td class="wrap">Time from opening the app to the first play</td></tr>
-          <tr><td class="wrap">Best hour to ride vs the peak</td><td class="wrap">Which entry points get people to a play fastest: search, a home row, Continue Watching</td></tr>
-          <tr><td class="wrap">Feed stops refreshing; I flag it instead of trusting it</td><td class="wrap">Device clocks and late events skewing playback attribution</td></tr>
-          <tr><td class="wrap">Same snapshot fetched twice, kept once</td><td class="wrap">Client retries sending the same play event twice</td></tr>
-          <tr><td class="wrap">"No posted wait" kept apart from a real zero</td><td class="wrap">A search with zero results kept apart from a search nobody clicked</td></tr>
-          <tr><td class="wrap">GitHub Actions every 10 minutes, late runs measured</td><td class="wrap">Airflow DAGs with uptime SLAs</td></tr>
-          <tr><td class="wrap">Bronze JSON, silver CSV partitions, gold tables</td><td class="wrap">Delta Lake bronze, silver and gold layers on Databricks, shared to Snowflake</td></tr>
-        </tbody>
-      </table>
-    </div>
-  </section>
-
   <section aria-labelledby="s6">
-    <div class="station">Station 7 · how it's built</div>
+    <div class="station">Station 6 · how it's built</div>
     <h2 id="s6">Python, SQL, PySpark and Airflow</h2>
     <div class="flow">
-      <div class="step"><span class="tier">Schedule</span><b>GitHub Actions</b><p>Cron every 10 minutes. Runs are numbered and timed, so a late start shows up in station 4.</p><code>.github/workflows/collect.yml</code></div>
+      <div class="step"><span class="tier">Schedule</span><b>GitHub Actions</b><p>Cron every 10 minutes. Runs are numbered and timed, so a late start shows up in station 5.</p><code>.github/workflows/collect.yml</code></div>
       <div class="step"><span class="tier">Bronze</span><b>Raw snapshot</b><p>The feed's JSON exactly as received, plus fetch time and HTTP status. Never edited, so any fix can be replayed.</p><code>data/bronze/date/time.json</code></div>
       <div class="step"><span class="tier">Silver</span><b>One row per reading</b><p>Deduplicated on ride and feed timestamp, typed, converted to park time, stale and jump flags added. One file per park day.</p><code>data/silver/waits/date.csv</code></div>
       <div class="step"><span class="tier">Gold · SQL</span><b>What the page reads</b><p>Today's curves, the weekday heatmap and each day's best hour are SQL queries run in DuckDB over the silver files, written out as small JSON tables.</p><code>pipeline/sql/*.sql</code></div>
@@ -322,12 +302,12 @@ footer { border-top: 1px solid var(--line); }
   </section>
 
   <section aria-labelledby="s7">
-    <div class="station">Station 8 · at Disney scale</div>
-    <h2 id="s7">What I'd change for hundreds of millions of plays</h2>
+    <div class="station">Station 7 · at Disney scale</div>
+    <h2 id="s7">What I'd change for hundreds of millions of events</h2>
     <div class="asks">
       <p><b>Spark and Delta instead of Python and CSV.</b> The PySpark silver job is already in the repo. At scale its output becomes a Delta <code>MERGE</code> on the event key, so reruns never double-count, partitioned by date.</p>
       <p><b>Airflow instead of cron.</b> The DAG is in the repo too. On a real cluster, sensors would wait for late data instead of guessing, and the gate would hold a bad hour back from the dashboards.</p>
-      <p><b>The checks as a shared library.</b> Freshness, duplicates, schema drift and impossible jumps written once, so every pipeline in the Data organization checks itself the same way.</p>
+      <p><b>The checks as a shared library.</b> Freshness, duplicates, schema drift and impossible jumps written once, so every pipeline on the team checks itself the same way.</p>
     </div>
   </section>
 </main>
